@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Ubah banyak PDF, Word, Markdown, dan dokumen lain sekaligus. Gratis, dan filenya tidak diunggah ke mana pun.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="color-scheme" content="light">
+<title>Konverter Dokumen</title>
+<link rel="icon" href="ikon.png">
+<link rel="preload" href="publicsans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="gaya.css">
+</head>
+<body data-tampak="kerja">
+<a href="#isi-utama" class="lewati tombol">Langsung ke isi</a>
+
+<header class="kepala">
+  <div class="kepala-isi">
+    <a href="#kerja" class="merek">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1B56C4"/><path d="M9 8h10l6 6v12H9z" fill="#FFFFFF"/><path d="M19 8l6 6h-6z" fill="#A9C4F5"/><path d="M12.5 17.5h9M12.5 21.5h6" stroke="#1B56C4" stroke-width="2"/></svg>
+      <span>Konverter Dokumen</span>
+    </a>
+    <nav aria-label="Utama" class="menu">
+      <a href="#kerja" id="n-kerja">Konversi</a>
+      <a href="#hasil" id="n-hasil">Hasil</a>
+    </nav>
+  </div>
+</header>
+<p id="putus" role="alert" class="putus hidden">Server tidak berjalan. Buka lagi Buka Website.bat, halaman ini akan tersambung sendiri.</p>
+
+<main id="isi-utama" tabindex="-1">
+
+  <!-- data-keadaan = kosong, siap, jalan, atau selesai (diatur web.js) -->
+  <section id="kerja" class="halaman" data-keadaan="kosong" aria-labelledby="k-judul">
+    <div class="pembuka">
+      <h1 id="k-judul" tabindex="-1">Ubah dokumen ke Markdown</h1>
+      <p id="k-rinci"></p>
+    </div>
+
+    <div class="tata">
+      <div class="utama-kolom">
+        <div id="taruh" class="kartu taruh">
+          <div class="bidang">
+            <div id="taruh-gambar" class="taruh-gambar" aria-hidden="true"></div>
+            <p class="taruh-judul">Tarik file atau folder ke sini</p>
+            <div class="deret">
+              <button type="button" data-pilih="file" class="tombol utama">Pilih file</button>
+              <button type="button" data-pilih="folder" class="tombol">Pilih folder</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="unggah" class="kartu unggah hidden">
+          <p id="unggah-teks" role="status"></p>
+          <button type="button" id="unggah-batal" class="tautan">Batalkan</button>
+          <progress id="unggah-bar" value="0" max="100" aria-label="Kemajuan menambahkan file"></progress>
+        </div>
+
+        <section id="k-jalan" class="kartu aktif hidden" aria-label="Sedang diubah">
+          <div class="aktif-kepala">
+            <span id="aktif-ikon"></span>
+            <div class="aktif-teks">
+              <h2 id="aktif-nama"></h2>
+              <p id="aktif-rinci"></p>
+            </div>
+          </div>
+          <div id="lembaran" class="lembaran" role="progressbar" aria-valuemin="0"></div>
+          <p id="k-skala" class="kecil hidden"></p>
+        </section>
+
+        <div id="antrean" class="antrean"></div>
+
+        <div id="tambah" class="deret">
+          <button type="button" data-pilih="file" class="tombol garis">Tambah file</button>
+          <button type="button" data-pilih="folder" class="tombol garis">Tambah folder</button>
+        </div>
+
+        <section id="terbaru" class="terbaru hidden" aria-labelledby="terbaru-judul">
+          <div class="judul-baris">
+            <h2 id="terbaru-judul">Hasil terakhir</h2>
+            <a href="#hasil" class="tautan">Lihat semua</a>
+          </div>
+          <ul id="terbaru-isi" class="kisi"></ul>
+        </section>
+      </div>
+
+      <aside class="samping" aria-label="Pengaturan dan tindakan">
+        <form id="opsi" class="tumpuk" aria-label="Pengaturan konversi">
+          <fieldset id="tujuan" class="kartu isi-kartu">
+            <legend class="sr-only">Format tujuan</legend>
+            <h2 aria-hidden="true">Format tujuan</h2>
+            <div id="tujuan-isi" class="ubin-kisi"></div>
+          </fieldset>
+          <div class="kartu isi-kartu">
+            <h2>Pengaturan</h2>
+            <fieldset class="kelompok">
+              <legend>Isi hasil</legend>
+              <label class="pilih"><input id="o-gambar" type="checkbox" checked><span>Simpan gambar<small id="gambar-rinci">Sebagai file terpisah yang ditautkan</small></span></label>
+              <label class="pilih hanya-lokal"><input id="o-ocr" type="checkbox"><span>Baca teks di gambar<small>PDF saja, prosesnya lebih lama</small></span></label>
+            </fieldset>
+            <fieldset class="kelompok hanya-lokal">
+              <legend>Jika file pernah dikonversi</legend>
+              <label class="pilih"><input type="radio" name="lama" value="timpa" checked><span>Ganti hasil lama</span></label>
+              <label class="pilih"><input type="radio" name="lama" value="baru"><span>Simpan sebagai hasil baru</span></label>
+            </fieldset>
+          </div>
+          <button id="mulai" type="submit" class="tombol utama besar">Ubah file</button>
+        </form>
+
+        <div id="ringkasan" class="kartu isi-kartu hidden">
+          <h2 id="ringkasan-judul">Kemajuan</h2>
+          <p id="persen" class="persen">0%</p>
+          <progress id="maju" value="0" max="1" aria-label="Kemajuan seluruh antrean"></progress>
+          <dl class="angka">
+            <div class="kotak kotak-baik"><dt>Selesai</dt><dd id="s-selesai">0</dd></div>
+            <div class="kotak"><dt>Menunggu</dt><dd id="s-tunggu">0</dd></div>
+            <div id="kotak-gagal" class="kotak"><dt>Gagal</dt><dd id="s-gagal">0</dd></div>
+          </dl>
+          <button type="button" id="berhenti" class="tombol lebar">Hentikan</button>
+          <button type="button" id="unduh-semua" class="tombol utama lebar">Unduh semua</button>
+          <button type="button" id="ulangi-semua" class="tombol lebar">Ulangi yang gagal</button>
+          <button type="button" id="bersihkan" class="tombol lebar">Kosongkan yang selesai</button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="hasil" class="halaman" aria-labelledby="rak-judul">
+    <div class="rak-kepala">
+      <div>
+        <h1 id="rak-judul" tabindex="-1">Hasil</h1>
+        <p class="lokasi">Hasil hilang kalau halaman ini ditutup. Unduh dulu yang diperlukan.</p><button type="button" id="basis" class="hanya-lokal"></button>
+      </div>
+      <div class="cari">
+        <label for="cari" class="sr-only">Cari nama file</label>
+        <input id="cari" type="search" placeholder="Cari nama file" autocomplete="off" spellcheck="false" aria-keyshortcuts="/">
+      </div>
+    </div>
+    <div id="pilih-baris" class="kartu pilih-baris">
+      <label><input id="semua" type="checkbox"><span id="terpilih">Pilih semua</span></label>
+      <button type="button" id="unduh-pilihan" class="tombol utama hidden">Unduh ZIP</button>
+    </div>
+    <div id="riwayat-kosong" class="kartu rak-kosong hidden"><p id="riwayat-teks"></p><a href="#kerja" class="tombol utama">Pilih dokumen</a></div>
+    <div id="daftar" class="daftar"></div>
+  </section>
+
+  <article id="baca" class="halaman hidden" aria-labelledby="judul">
+    <a href="#hasil" class="tautan kembali">Kembali ke hasil</a>
+    <div class="baca-kepala">
+      <span id="baca-ikon"></span>
+      <div class="baca-teks">
+        <h1 id="judul" tabindex="-1"></h1>
+        <p id="rincian"></p>
+      </div>
+    </div>
+    <div class="tata">
+      <div class="kartu dokumen">
+        <p id="terpotong" class="kecil hidden">Yang tampil hanya bagian awal karena filenya panjang. Unduh untuk membaca semuanya.</p>
+        <div id="isi" class="isi"></div>
+        <pre id="mentah" class="mentah hidden"></pre>
+      </div>
+      <aside class="samping tumpuk" aria-label="Tindakan dan isi dokumen">
+        <div id="alat" class="kartu isi-kartu">
+          <div role="group" aria-label="Cara menampilkan" class="saklar">
+            <button type="button" id="lihat-jadi" aria-pressed="true">Pratinjau</button>
+            <button type="button" id="lihat-teks" aria-pressed="false">Teks</button>
+          </div>
+          <button type="button" id="unduh" class="tombol utama lebar">Unduh</button>
+          <button type="button" id="salin" class="tombol lebar">Salin teks</button>
+          <button type="button" id="buka-folder" class="tombol lebar">Buka folder</button>
+        </div>
+        <nav id="kerangka" class="kartu isi-kartu kerangka hidden" aria-labelledby="kerangka-judul">
+          <h2 id="kerangka-judul">Isi dokumen</h2>
+          <ul id="kerangka-isi"></ul>
+        </nav>
+      </aside>
+    </div>
+  </article>
+</main>
+<footer class="kaki"><p>File diproses di browser ini dan tidak dikirim ke server mana pun. Saat pertama kali dipakai, browser mengunduh mesin konversinya (sekitar 25 sampai 50 MB). <a href="https://github.com/dafaafdh/konverter-dokumen">Kode sumber dan versi untuk Windows</a>, yang juga bisa membaca teks di dalam gambar.</p></footer>
+
+<input id="i-file" type="file" multiple accept=".pdf,.ipynb" hidden>
+<input id="i-folder" type="file" webkitdirectory multiple hidden>
+<p id="siar" role="status" class="sr-only"></p>
+<div id="kabar" class="kabar"><p id="kabar-teks" role="status"></p><button type="button" id="kabar-tombol" class="hidden">Urungkan</button></div>
+<div id="jatuh" aria-hidden="true"><p>Lepaskan untuk menambahkan</p></div>
+
+<script src="marked.js"></script>
+<script src="purify.js"></script>
+<script src="peramban.js"></script>
+<script src="web.js"></script>
+</body>
+</html>
