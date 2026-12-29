@@ -9,10 +9,12 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from urllib.parse import quote, unquote
 
+import gaya
 import pdf_ipynb_to_md as mesin
 
 SINI = Path(__file__).resolve().parent
@@ -31,6 +33,7 @@ KELUAR = ['md'] + ([f for f in ('docx', 'pdf', 'html', 'txt', 'odt', 'epub', 'rt
                    if PANDOC else [])
 TANPA_GAMBAR = {'txt'}
 BATAS_EDGE = 300
+PENYUSUN_PDF = 'html'   # versi publik memakai typst
 PANJANG_BARIS = 55      # baris PDF sepanjang ini tanpa tanda baca akhir dianggap terpotong
 
 
@@ -81,14 +84,47 @@ def _kata(baris):
     return hasil[1:]
 
 
-def _susunan(src, kerja, bar, gambar, ocr):
-    """Baca file asal menjadi susunan dokumen. Gambar di dalamnya ditulis ke folder kerja."""
-    jenis = src.suffix.lower().lstrip('.')
+def _tata_pdf(src, tujuan, kerja, bar):
+    """PDF -> DOCX lewat tata_pdf.py. False kalau tampilannya tidak bisa disalin (misalnya hasil scan)."""
+    catatan = kerja / '.maju'
+    lalu = None
+
+    def cek():
+        nonlocal lalu
+        bar.cek()
+        try:
+            n, total = map(int, catatan.read_text().split())
+        except (OSError, ValueError):
+            return
+        if lalu is None:
+            bar.reset(total=total)
+        bar.update(n - (lalu or 0))
+        lalu = n
+    kode, keluar = _jalankan([sys.executable, '-I', SINI / 'tata_pdf.py', src.resolve(), tujuan, catatan], cek, kerja)
+    if kode == 4:
+        raise ValueError(keluar.decode('utf-8', 'replace'))
+    return kode == 0 and tujuan.is_file()
+
+
+def _tandai(jenis, src, kerja):
+    """Salinan file asal yang gayanya sudah ditandai. Kalau gagal, isinya tetap dikonversi tanpa gaya."""
+    try:
+        salinan = kerja / f'.tanda.{jenis}'
+        if g := gaya.tandai(jenis, src, salinan):
+            return salinan, g
+    except Exception as e:
+        logging.warning('%s: gaya tidak terbaca: %s: %s', src.name, type(e).__name__, e)
+    return src, None
+
+
+def _susunan(src, kerja, bar, gambar, ocr, bergaya=False):
+    """Baca file asal menjadi susunan dokumen dan gayanya. Gambar di dalamnya ditulis ke folder kerja."""
+    jenis, g = src.suffix.lower().lstrip('.'), None
     if jenis == 'txt':
         blok = [[_kata(b) for b in p.split('\n') if b.strip()] for p in re.split(r'\n\s*\n', _teks(src))]
         return {'pandoc-api-version': [1, 23, 1], 'meta': {}, 'blocks': [
             {'t': 'Para', 'c': [x for n, b in enumerate(p) for x in ([{'t': 'LineBreak'}] if n else []) + b]}
-            for p in blok if p]}
+            for p in blok if p]}, None
     if jenis in ('pdf', 'ipynb', 'md'):
         if jenis == 'md':
             md = _teks(src)
@@ -101,9 +137,18 @@ def _susunan(src, kerja, bar, gambar, ocr):
                        '--syntax-highlighting=none', '.asal.md').decode()
     elif jenis == 'html':
         html = re.sub(r'(?is)<title\b.*?</title>', '', _teks(src))
+        if bergaya and html.strip():
+            try:
+                html, g = gaya.tandai_html(html)
+            except Exception as e:
+                logging.warning('%s: gaya tidak terbaca: %s: %s', src.name, type(e).__name__, e)
     else:
+        if bergaya:
+            src, g = _tandai(jenis, src, kerja)
         d = json.loads(_pandoc(bar.cek, kerja, '--sandbox', '-f', jenis, '-t', 'json', '--extract-media=.media',
                                src.resolve()))
+        if g:
+            d['blocks'] = gaya.satukan(d['blocks'])
         if jenis != 'epub':         # judul dokumen Word dan ODT tersimpan terpisah dari isinya
             depan = []
             for k in ('title', 'subtitle', 'author', 'date'):
@@ -112,9 +157,9 @@ def _susunan(src, kerja, bar, gambar, ocr):
                         depan.append({'t': 'Header', 'c': [1, ['', [], []], v['c']]} if k == 'title'
                                      else {'t': 'Para', 'c': v['c']})
             d['blocks'] = depan + d['blocks']
-        return d
+        return d, g
     (kerja / '.asal.html').write_text(html, encoding='utf-8')
-    return json.loads(_pandoc(bar.cek, kerja, '--sandbox', '-f', 'html', '-t', 'json', '.asal.html'))
+    return json.loads(_pandoc(bar.cek, kerja, '--sandbox', '-f', 'html', '-t', 'json', '.asal.html')), g
 
 
 def _rapikan(x, tukar):
@@ -153,14 +198,15 @@ def _ambil_gambar(kerja, stem, simpan):
 
     def tukar(v):
         t = v['t']
-        if t in ('RawBlock', 'RawInline'):
+        if t in ('RawBlock', 'RawInline') and not v.get('siap'):
             return []
         if t in ('Div', 'Span'):
             return v['c'][1]
         if t == 'Figure':
             return v['c'][2]
         if t == 'Image' and not v.get('siap'):
-            _, alt, (src, judul) = v['c']
+            (_, _, sifat), alt, (src, judul) = v['c']
+            ukuran = [k for k in sifat if k[0] in ('width', 'height') and re.fullmatch(r'[\d.]+(in|cm|mm|pt|px|%)?', k[1])]
             if not simpan:
                 return []
             if src not in nama:
@@ -171,7 +217,7 @@ def _ambil_gambar(kerja, stem, simpan):
                     (kerja / 'gambar' / nama[src]).write_bytes(isi[0])
             if not nama[src]:
                 return alt
-            return [{'t': 'Image', 'siap': True, 'c': [['', [], []], alt, [quote(nama[src]), judul]]}]
+            return [{'t': 'Image', 'siap': True, 'c': [['', [], ukuran], alt, [quote(nama[src]), judul]]}]
         return None
 
     return tukar, nama
@@ -229,13 +275,19 @@ def _cetak_pdf(html, tujuan, kerja, cek):
         raise ValueError('PDF tidak berhasil dibuat. Coba format lain, misalnya Word.')
 
 
-def _tulis_html(d, tulis, stem, tujuan):
+def _tulis_html(d, tulis, stem, tujuan, g=None):
+    css = SINI / 'dokumen.css'
+    if g:
+        (tujuan.parent / '.gaya.css').write_text(css.read_text(encoding='utf-8') + gaya.css_dokumen(g), encoding='utf-8')
+        css = tujuan.parent / '.gaya.css'
     tulis(d, tujuan, '-t', 'html', '--standalone', '--embed-resources', '--mathml', '--syntax-highlighting=none',
-          '-M', f'pagetitle={stem}', '-M', 'lang=id', '-c', SINI / 'dokumen.css')
+          '-M', f'pagetitle={stem}', '-M', 'lang=id', '-c', css)
+    if g:
+        css.unlink()
 
 
-def _buat_pdf(d, tulis, tempat, stem, hasil, kerja, cek):       # diganti di versi publik (publik/mesin_publik.py)
-    _tulis_html(d, tulis, stem, tempat / 'cetak.html')
+def _buat_pdf(d, tulis, tempat, stem, hasil, kerja, cek, g=None):       # diganti di versi publik (publik/mesin_publik.py)
+    _tulis_html(d, tulis, stem, tempat / 'cetak.html', g)
     _cetak_pdf(tempat / 'cetak.html', hasil, kerja, cek)
 
 
@@ -253,7 +305,17 @@ def buat(ke, pratinjau=None):
             return [f'{stem}.md'] + files
         with tempfile.TemporaryDirectory(prefix='dokumen-') as t:
             kerja = Path(t).resolve()
-            d = _susunan(src, kerja, bar, gambar, ocr)
+            hasil = keluar / f'{stem}.{ke}'
+            bergaya, selesai = ke not in ('md', 'txt'), False
+            if jenis == 'pdf' and bergaya:
+                salinan = kerja / f'{stem}.docx'
+                if _tata_pdf(src, salinan, kerja, bar):
+                    src = salinan
+                    if ke == 'docx' and gambar:
+                        shutil.copy(salinan, hasil)
+                        selesai = True
+            d, g = _susunan(src, kerja, bar, gambar, ocr, bergaya)
+            jenis = src.suffix.lower().lstrip('.')
             d['meta'] = {}
             tukar, nama = _ambil_gambar(kerja, stem, gambar)
             d['blocks'] = _rapikan(d['blocks'], tukar)
@@ -261,6 +323,10 @@ def buat(ke, pratinjau=None):
                 d['blocks'] = _sambung_baris(d['blocks'])
             if ke == 'md' or jenis in ('pdf', 'ipynb', 'md'):
                 d['blocks'] = _lebar_otomatis(d['blocks'])
+            if g:
+                d['blocks'] = gaya.lebar_kolom(d['blocks'], g)
+                if jenis in ('docx', 'odt'):
+                    d['blocks'] = gaya.buka_kutipan(d['blocks'])
             tempat = kerja / 'gambar'
             tempat.mkdir(exist_ok=True)
 
@@ -269,25 +335,34 @@ def buat(ke, pratinjau=None):
                 _pandoc(bar.cek, tempat, '-f', 'json', '.isi.json', '-o', tujuan, *args)
 
             gfm = ('-t', 'gfm-tex_math_gfm+tex_math_dollars', '--wrap=none')
-            hasil = keluar / f'{stem}.{ke}'
             if ke == 'md':
                 tulis(d, hasil, *gfm)
                 gbr = [n for n in nama.values() if n]
                 for n in gbr:
                     shutil.copy(tempat / n, keluar / n)
                 return [hasil.name] + gbr
-            if ke == 'html':
-                _tulis_html(d, tulis, stem, hasil)
+            jadi = d
+            if g and ke in ('html', 'epub', 'rtf', 'pdf'):
+                jadi = {**d, 'blocks': gaya.susun(d['blocks'], g, PENYUSUN_PDF if ke == 'pdf' else ke)}
+            if selesai:                 # PDF ke Word sudah jadi di tata_pdf.py
+                pass
+            elif ke == 'html':
+                _tulis_html(jadi, tulis, stem, hasil, g)
             elif ke == 'pdf':
-                _buat_pdf(d, tulis, tempat, stem, hasil, kerja, bar.cek)
+                _buat_pdf(jadi, tulis, tempat, stem, hasil, kerja, bar.cek, g)
             elif ke == 'txt':
                 tulis(d, hasil, '-t', 'plain', '--wrap=none')
             else:
                 tambahan = {'docx': ['--reference-doc', SINI / 'acuan.docx'], 'epub': ['--metadata', f'title={stem}'],
                             'rtf': ['--standalone'], 'odt': []}[ke]
-                tulis(d, hasil, '-t', ke, *tambahan)
+                if g and ke == 'epub':
+                    (kerja / 'epub.css').write_text(gaya.css_dokumen(g), encoding='utf-8')
+                    tambahan += ['-c', kerja / 'epub.css']
+                tulis(jadi, hasil, '-t', ke, *tambahan)
+                if g and ke in ('docx', 'odt', 'rtf'):
+                    gaya.terapkan(ke, hasil, g)
             if pratinjau:
-                polos = _rapikan(d['blocks'], lambda v: [] if v['t'] == 'Image' else None)
+                polos = _rapikan(gaya.bersihkan(d['blocks']), lambda v: [] if v['t'] == 'Image' else None)
                 polos = _lebar_otomatis(polos)
                 pratinjau.parent.mkdir(exist_ok=True)
                 tulis({**d, 'blocks': polos}, pratinjau, *gfm)
