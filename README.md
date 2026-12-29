@@ -2,6 +2,8 @@
 
 Mengubah banyak dokumen sekaligus ke format lain, langsung di komputer sendiri (Windows). Ada website lokal untuk semua format, versi web yang berjalan penuh di browser, dan skrip terminal khusus PDF dan IPYNB ke Markdown.
 
+**Pakai langsung di browser: https://dafaafdh.github.io/konverter-dokumen/**
+
 ![Empat dokumen di antrean, siap diubah ke Markdown](docs/tampilan-antrean.png)
 
 | Masuk | Keluar |
@@ -43,7 +45,7 @@ Tampilannya sama, tetapi seluruh konversi berjalan di browser pengunjung, jadi c
 - Hasil PDF disusun dengan [Typst](https://typst.app), jadi tampilannya sedikit berbeda dari cetakan Edge.
 - Perlu Chrome atau Edge 137, Firefox 131, atau Safari 18.4 ke atas.
 
-Kodenya di `Web\publik`. `npm run publik` di `Web\ui` menyusunnya ke `Web\publik\dist`. Mesinnya [Pyodide](https://pyodide.org), PyMuPDF, dan [Pandoc](https://pandoc.org) versi WebAssembly, dengan versi yang dikunci di `pekerja.js`. Tesnya `tests\test_publik.py` (perlu Playwright).
+Kodenya di `Web\publik`. `npm run publik` di `Web\ui` menyusunnya ke `Web\publik\dist`, dan `npm run terbitkan` mengirimnya ke GitHub Pages. Mesinnya [Pyodide](https://pyodide.org), PyMuPDF, dan [Pandoc](https://pandoc.org) versi WebAssembly, dengan versi yang dikunci di `pekerja.js`. Tesnya `tests\test_publik.py` (perlu Playwright).
 
 Bagian selanjutnya menjelaskan skrip terminal. Aturan hasil, OCR, dan keterbatasannya berlaku juga untuk website, kecuali soal subfolder.
 
