@@ -44,13 +44,15 @@ function gambarTaruh() {
 }
 
 // ---- server ----
+// Di versi publik tidak ada server: publik/peramban.js menjawab permintaan yang sama di dalam browser.
+const LOKAL = !window.mesinPeramban, KE_SERVER = LOKAL ? (...a) => fetch(...a) : window.mesinPeramban.minta;
 class Putus extends Error {}
 const urusi = (e) => { if (!(e instanceof Putus)) kabar(e.message); };
 
 async function minta(jalur, isi, opsi = {}) {
   let r;
   try {
-    r = await fetch(jalur, isi === undefined ? opsi : { method: 'POST', headers: { 'X-Aplikasi': 'pdf-ipynb-to-md' }, body: isi instanceof Blob ? isi : JSON.stringify(isi), ...opsi });
+    r = await KE_SERVER(jalur, isi === undefined ? opsi : { method: 'POST', headers: { 'X-Aplikasi': 'pdf-ipynb-to-md' }, body: isi instanceof Blob ? isi : JSON.stringify(isi), ...opsi });
   } catch (e) {
     if (e.name === 'AbortError') throw e;
     terputus();
@@ -354,9 +356,9 @@ function gambarKerja() {
   const bagian = !k.items.length ? 0 : k.items.reduce((n, i) => n + (beres(i) || i.status === 'gagal' ? 1 : i.status === 'jalan' && i.total ? i.selesai / i.total : 0), 0) / k.items.length;
   const persen = `${Math.floor(bagian * 100)}%`, n = tunggu.length, sisa = aktif && sisaWaktu(aktif);
   let judul, rinci;
-  if (mode === 'kosong') [judul, rinci] = [`Ubah dokumen ke ${namaFormat(ke)}`, `${sebutMasuk('dan', ke)}, satu file atau satu folder sekaligus. Semuanya diproses di komputer ini.`];
+  if (mode === 'kosong') [judul, rinci] = [`Ubah dokumen ke ${namaFormat(ke)}`, `${sebutMasuk('dan', ke)}, satu file atau satu folder sekaligus. ${LOKAL ? 'Semuanya diproses di komputer ini.' : 'Semuanya diproses di browser ini, tidak ada yang diunggah.'}`];
   else if (mode === 'siap') [judul, rinci] = [`${n} file siap diubah ke ${namaFormat(ke)}`, `${jumlah(...[...jenis].map(([x, m]) => `${m} ${x}`), ukuran(besar))}.${selesai.length ? ` ${selesai.length} file lain sudah selesai.` : ''}`];
-  else if (mode === 'jalan') [judul, rinci] = [`Mengubah ${k.items.length} file ke ${namaFormat(ke)}`, 'Halaman ini boleh ditinggal. File lain masih bisa ditambahkan.'];
+  else if (mode === 'jalan') [judul, rinci] = [`Mengubah ${k.items.length} file ke ${namaFormat(ke)}`, `${LOKAL ? 'Halaman ini boleh ditinggal.' : 'Biarkan halaman ini terbuka.'} File lain masih bisa ditambahkan.`];
   else {
     judul = jumlah(selesai.length && `${selesai.length} file selesai`, gagal.length && `${gagal.length} gagal`);
     const periksa = selesai.filter((i) => i.periksa.length);
@@ -375,7 +377,7 @@ function gambarKerja() {
   if (aktif) {
     gambarLembaran(aktif);
     tulis($('aktif-nama'), aktif.nama);
-    tulis($('aktif-rinci'), jumlah(aktif.selesai ? `${aktif.selesai} dari ${aktif.total} ${aktif.satuan} selesai` : 'Membaca file', sisa));
+    tulis($('aktif-rinci'), jumlah(aktif.selesai ? `${aktif.selesai} dari ${aktif.total} ${aktif.satuan} selesai` : k.siapkan || 'Membaca file', sisa));
   }
   tulis($('s-selesai'), selesai.length); tulis($('s-tunggu'), n); tulis($('s-gagal'), gagal.length);
   $('kotak-gagal').classList.toggle('kotak-buruk', gagal.length > 0);
@@ -413,7 +415,7 @@ async function segarkan() {
 // ---- riwayat ----
 let riwayat = [], dibaca = '', diHasil = false, dikenalHasil = null;
 const dipilih = new Set();
-const keterangan = (r) => r.ada ? `${r.folder}, ${tanggal(r.waktu)}` : `${r.folder}, filenya sudah tidak ada`;
+const keterangan = (r) => r.ada ? jumlah(r.folder, tanggal(r.waktu)) : `${r.folder}, filenya sudah tidak ada`;
 const tersaring = () => { const kata = $('cari').value.trim().toLowerCase(); return riwayat.filter((r) => r.nama.toLowerCase().includes(kata)); };
 
 async function muatRiwayat() {
@@ -498,7 +500,7 @@ async function baca(hash) {
   for (const g of isi.querySelectorAll('img')) {
     g.loading = 'lazy';
     g.onerror = () => { g.replaceWith(buat('p', 'redup', `Gambar ${g.dataset.nama || ''} tidak ditemukan.`)); };
-    g.src = `/api/gambar/${hash}/${encodeURIComponent(g.dataset.nama || '')}`;
+    g.src = LOKAL ? `/api/gambar/${hash}/${encodeURIComponent(g.dataset.nama || '')}` : window.mesinPeramban.gambar(hash, g.dataset.nama || '');
   }
   for (const a of isi.querySelectorAll('a')) {
     if (/^https?:/i.test(a.getAttribute('href') || '')) { a.target = '_blank'; a.rel = 'noopener noreferrer'; } else a.removeAttribute('href');

@@ -1,0 +1,7 @@
+
+/* ---- hanya di versi publik ---- */
+.hanya-lokal, #buka-folder { display: none !important; }
+.kaki { max-width: 76rem; margin-inline: auto; padding: 0 clamp(1rem, 3vw, 2rem) 2.5rem; color: var(--redup); font-size: 0.9375rem; }
+.kaki p { max-width: 70ch; }
+.kaki a { color: var(--biru); text-underline-offset: 4px; }
+@media (max-width: 59.99rem) { body[data-tampak="kerja"]:has([data-keadaan="siap"]) .kaki { padding-bottom: 6rem; } }

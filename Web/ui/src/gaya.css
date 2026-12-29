@@ -248,6 +248,8 @@ body:not([data-tampak="kerja"]) #kerja, body:not([data-tampak="hasil"]) #hasil {
   .merek span { display: none; }
   .cari { flex: 1 1 100%; }
   .berkas, .folder-kepala { padding-inline: 1rem; }
+  .folder-kepala { flex-wrap: wrap; row-gap: 0; }
+  .folder-kepala small { order: 1; flex-basis: 100%; padding: 0 0 0.5rem 1.625rem; }
   .gagal-b .status { display: none; }
   .taruh-gambar { gap: 0.625rem; }
   .kipas > svg { width: 3rem; height: 3.6rem; }

@@ -2,7 +2,8 @@
   "name": "pdf-ipynb-to-md-ui",
   "private": true,
   "scripts": {
-    "build": "node bangun.mjs"
+    "build": "node bangun.mjs",
+    "publik": "node bangun.mjs && node ../publik/bangun.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/public-sans": "^6.0.1",

@@ -229,6 +229,16 @@ def _cetak_pdf(html, tujuan, kerja, cek):
         raise ValueError('PDF tidak berhasil dibuat. Coba format lain, misalnya Word.')
 
 
+def _tulis_html(d, tulis, stem, tujuan):
+    tulis(d, tujuan, '-t', 'html', '--standalone', '--embed-resources', '--mathml', '--syntax-highlighting=none',
+          '-M', f'pagetitle={stem}', '-M', 'lang=id', '-c', SINI / 'dokumen.css')
+
+
+def _buat_pdf(d, tulis, tempat, stem, hasil, kerja, cek):       # diganti di versi publik (publik/mesin_publik.py)
+    _tulis_html(d, tulis, stem, tempat / 'cetak.html')
+    _cetak_pdf(tempat / 'cetak.html', hasil, kerja, cek)
+
+
 def buat(ke, pratinjau=None):
     """Kembalikan pembuat hasil untuk mesin.convert_file. pratinjau: tempat menyimpan versi teksnya."""
     def kerjakan(src, keluar, bar, gambar, ocr):
@@ -266,12 +276,10 @@ def buat(ke, pratinjau=None):
                 for n in gbr:
                     shutil.copy(tempat / n, keluar / n)
                 return [hasil.name] + gbr
-            if ke in ('html', 'pdf'):
-                html = hasil if ke == 'html' else tempat / 'cetak.html'
-                tulis(d, html, '-t', 'html', '--standalone', '--embed-resources', '--mathml',
-                      '--syntax-highlighting=none', '-M', f'pagetitle={stem}', '-M', 'lang=id', '-c', SINI / 'dokumen.css')
-                if ke == 'pdf':
-                    _cetak_pdf(html, hasil, kerja, bar.cek)
+            if ke == 'html':
+                _tulis_html(d, tulis, stem, hasil)
+            elif ke == 'pdf':
+                _buat_pdf(d, tulis, tempat, stem, hasil, kerja, bar.cek)
             elif ke == 'txt':
                 tulis(d, hasil, '-t', 'plain', '--wrap=none')
             else:

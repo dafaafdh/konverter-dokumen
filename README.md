@@ -1,6 +1,8 @@
 # Konverter Dokumen
 
-Mengubah banyak dokumen sekaligus ke format lain, langsung di komputer sendiri (Windows). Ada website lokal untuk semua format, dan skrip terminal khusus PDF dan IPYNB ke Markdown.
+Mengubah banyak dokumen sekaligus ke format lain, langsung di komputer sendiri (Windows). Ada website lokal untuk semua format, versi web yang berjalan penuh di browser, dan skrip terminal khusus PDF dan IPYNB ke Markdown.
+
+![Empat dokumen di antrean, siap diubah ke Markdown](docs/tampilan-antrean.png)
 
 | Masuk | Keluar |
 |-------|--------|
@@ -13,6 +15,8 @@ Klik dua kali `Buka Website.bat`. Browser terbuka di `http://localhost:8765`. Bi
 1. Tarik banyak file atau folder sekaligus ke halaman, atau tekan **Pilih file** / **Pilih folder**. File juga bisa ditempel dengan Ctrl+V.
 2. Pilih **Format tujuan** dan pengaturannya, lalu tekan **Ubah file**.
 3. Tekan **Unduh … hasil** untuk semuanya, **Unduh ZIP** untuk satu folder, atau nama filenya untuk membaca. Hasil lama ada di halaman **Hasil**.
+
+![Hasil konversi dibaca langsung di halaman](docs/tampilan-baca.png)
 
 Yang perlu diketahui:
 
@@ -28,6 +32,18 @@ Yang perlu diketahui:
 - Kalau ada yang gagal, rinciannya ada di `Web\catatan-masalah.log`.
 
 Kodenya ada di `Web`: `server.py` untuk server, `dokumen.py` untuk konversi antarformat (memakai [Pandoc](https://pandoc.org)), dan `ui\src` untuk tampilan. Setelah mengubah tampilan, jalankan `npm install` sekali lalu `npm run build` di `Web\ui` (perlu Node.js). Tampilan hasil HTML dan PDF diatur di `dokumen.css`, dan gaya hasil Word di `acuan.docx`. Tes: `.venv\Scripts\python -m pytest tests` dari folder `Web`.
+
+## Versi web (tanpa pemasangan)
+
+Tampilannya sama, tetapi seluruh konversi berjalan di browser pengunjung, jadi cukup ditaruh di hosting statis seperti GitHub Pages dan dokumennya tidak dikirim ke mana pun. Bedanya dengan website lokal:
+
+- Kunjungan pertama mengunduh mesin konversi, sekitar 25 sampai 50 MB. Setelah itu disimpan browser.
+- Teks di dalam gambar tidak dibaca (tanpa OCR). PDF hasil scan hanya menghasilkan gambar.
+- Hasil hilang kalau halamannya ditutup, jadi unduh dulu. File yang sangat besar bisa kehabisan memori.
+- Hasil PDF disusun dengan [Typst](https://typst.app), jadi tampilannya sedikit berbeda dari cetakan Edge.
+- Perlu Chrome atau Edge 137, Firefox 131, atau Safari 18.4 ke atas.
+
+Kodenya di `Web\publik`. `npm run publik` di `Web\ui` menyusunnya ke `Web\publik\dist`. Mesinnya [Pyodide](https://pyodide.org), PyMuPDF, dan [Pandoc](https://pandoc.org) versi WebAssembly, dengan versi yang dikunci di `pekerja.js`. Tesnya `tests\test_publik.py` (perlu Playwright).
 
 Bagian selanjutnya menjelaskan skrip terminal. Aturan hasil, OCR, dan keterbatasannya berlaku juga untuk website, kecuali soal subfolder.
 
