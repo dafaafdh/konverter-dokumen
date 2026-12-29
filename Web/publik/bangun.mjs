@@ -20,6 +20,6 @@ ganti('<p class="lokasi">Tersimpan di <button type="button" id="basis" class="ta
 ganti('<label class="pilih"><input id="o-ocr" type="checkbox" checked>', '<label class="pilih hanya-lokal"><input id="o-ocr" type="checkbox">');
 ganti('<fieldset class="kelompok">\n              <legend>Jika file pernah dikonversi</legend>', '<fieldset class="kelompok hanya-lokal">\n              <legend>Jika file pernah dikonversi</legend>');
 ganti('</main>', `</main>
-<footer class="kaki"><p>File diproses di browser ini dan tidak dikirim ke server mana pun. Saat pertama kali dipakai, browser mengunduh mesin konversinya (sekitar 25 sampai 50 MB). <a href="https://github.com/dafaafdh/konverter-dokumen">Kode sumber dan versi untuk Windows</a>, yang juga bisa membaca teks di dalam gambar.</p></footer>`);
+<footer class="kaki"><p>File diproses di browser ini dan tidak dikirim ke server mana pun. Saat pertama kali dipakai, browser mengunduh mesin konversinya (sekitar 25 sampai 60 MB, tergantung formatnya). <a href="https://github.com/dafaafdh/konverter-dokumen">Kode sumber dan versi untuk Windows</a>, yang juga bisa membaca teks di dalam gambar.</p></footer>`);
 ganti('<script src="web.js"></script>', '<script src="peramban.js"></script>\n<script src="web.js"></script>');
 writeFileSync(join(hasil, 'index.html'), html);

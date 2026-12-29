@@ -41,7 +41,7 @@ Kodenya ada di `Web`: `server.py` untuk server, `dokumen.py` untuk konversi anta
 
 Tampilannya sama, tetapi seluruh konversi berjalan di browser pengunjung, jadi cukup ditaruh di hosting statis seperti GitHub Pages dan dokumennya tidak dikirim ke mana pun. Bedanya dengan website lokal:
 
-- Kunjungan pertama mengunduh mesin konversi, sekitar 25 sampai 50 MB. Setelah itu disimpan browser.
+- Kunjungan pertama mengunduh mesin konversi, sekitar 25 sampai 60 MB, tergantung formatnya. Setelah itu disimpan browser.
 - Teks di dalam gambar tidak dibaca (tanpa OCR). PDF hasil scan hanya menghasilkan gambar.
 - Hasil hilang kalau halamannya ditutup, jadi unduh dulu. File yang sangat besar bisa kehabisan memori.
 - Hasil PDF disusun dengan [Typst](https://typst.app), jadi tampilannya sedikit berbeda dari cetakan Edge.
