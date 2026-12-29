@@ -36,6 +36,34 @@ _tiruan('nbformat', read=_baca_notebook)
 _PDF = ('pymupdf', 'pymupdf4llm', 'tqdm')
 
 
+_tiruan('fire', Fire=None)          # hanya untuk baris perintah pdf2docx
+
+
+def _tata_pdf(src, tujuan, kerja, bar):
+    """PDF -> DOCX langsung di sini, tanpa proses terpisah."""
+    import pymupdf
+    sys.modules.setdefault('fitz', pymupdf)
+    import tata_pdf
+    lalu = None
+
+    def maju(n, total):
+        nonlocal lalu
+        if lalu is None:
+            bar.reset(total)
+        bar.update(n - (lalu or 0))
+        lalu = n
+    try:
+        tata_pdf.ubah(str(src), str(tujuan), maju)
+    except ValueError:
+        raise
+    except tata_pdf.TidakCocok:
+        return False
+    except Exception as e:
+        print(f'{type(e).__name__}: {e}')
+        return False
+    return tujuan.is_file()
+
+
 def _muat():
     ada = True
     try:
@@ -53,7 +81,7 @@ def _muat():
             sys.modules.pop(n)
     mesin.PageRunner, mesin.ThreadPoolExecutor, mesin.jumlah_pekerja = Pembaca, Berurutan, lambda n: 1
     mesin.log = _catat
-    dokumen._pandoc, dokumen._buat_pdf = _pandoc, _buat_pdf
+    dokumen._pandoc, dokumen._buat_pdf, dokumen._tata_pdf, dokumen.PENYUSUN_PDF = _pandoc, _buat_pdf, _tata_pdf, 'typst'
     return mesin, dokumen, ada
 
 
@@ -206,9 +234,10 @@ GAYA_PDF = '''#set page(paper: "a4", margin: (x: 20mm, y: 20mm))
 '''
 
 
-def _buat_pdf(d, tulis, tempat, stem, hasil, kerja, cek):
+def _buat_pdf(d, tulis, tempat, stem, hasil, kerja, cek, g=None):
     tulis(d, tempat / 'cetak.typ', '-t', 'typst')
-    sumber = GAYA_PDF + (tempat / 'cetak.typ').read_text(encoding='utf-8')
+    import gaya
+    sumber = GAYA_PDF + (gaya.awalan_typst(g) if g else '') + (tempat / 'cetak.typ').read_text(encoding='utf-8')
     gambar = [(p.name, p.read_bytes()) for p in tempat.iterdir() if '_img_' in p.name]
     try:
         hasil.write_bytes(jembatan.typst(sumber, to_js(gambar)).to_bytes())

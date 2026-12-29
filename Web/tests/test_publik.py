@@ -48,8 +48,23 @@ def test_ubah_lewat_tampilan_tanpa_mengirim_data(tmp_path):
                 with zipfile.ZipFile(io.BytesIO(Path(d.value.path()).read_bytes())) as z:
                     assert z.testzip() is None and len(z.namelist()) == 2
                     assert all(z.read(n).startswith(awal) for n in z.namelist())
+                    contoh = z.read(next(n for n in z.namelist() if 'dua' in n))
                 hal.click('#bersihkan')
                 hal.set_input_files('#i-file', [str(tmp_path / 'satu.md'), str(tmp_path / 'dua.html')])
+            # PDF ke Word: tampilannya disalin di browser juga
+            (tmp_path / 'balik.pdf').write_bytes(contoh)
+            hal.set_input_files('#i-file', [str(tmp_path / 'balik.pdf')])
+            hal.wait_for_selector('#kerja[data-keadaan="siap"]')
+            hal.locator('#tujuan-isi label', has_text='Word').first.click()
+            hal.click('#mulai')
+            hal.wait_for_selector('#kerja[data-keadaan="selesai"]', timeout=100_000)
+            with hal.expect_download() as d:
+                hal.click('#unduh-semua')
+            with zipfile.ZipFile(io.BytesIO(Path(d.value.path()).read_bytes())) as z:
+                word = z.read(next(n for n in z.namelist() if 'balik' in n))
+            with zipfile.ZipFile(io.BytesIO(word)) as z:
+                xml = z.read('word/document.xml').decode()
+            assert 'Dua' in xml and 'w:ascii=' in xml and 'w:sz ' in xml
             assert keluar == []
             browser.close()
     finally:

@@ -7,7 +7,7 @@ const sini = dirname(fileURLToPath(import.meta.url)), web = join(sini, '..'), ha
 rmSync(hasil, { recursive: true, force: true });
 cpSync(join(web, 'ui/dist'), hasil, { recursive: true });
 mkdirSync(join(hasil, 'mesin'));
-for (const n of ['dokumen.py', 'dokumen.css', 'acuan.docx', '../pdf_ipynb_to_md.py', 'publik/mesin_publik.py']) cpSync(join(web, n), join(hasil, 'mesin', n.split('/').pop()));
+for (const n of ['dokumen.py', 'gaya.py', 'tata_pdf.py', 'dokumen.css', 'acuan.docx', '../pdf_ipynb_to_md.py', 'publik/mesin_publik.py']) cpSync(join(web, n), join(hasil, 'mesin', n.split('/').pop()));
 for (const n of ['pekerja.js', 'peramban.js']) cpSync(join(sini, n), join(hasil, n));
 writeFileSync(join(hasil, 'gaya.css'), readFileSync(join(web, 'ui/dist/gaya.css'), 'utf8') + readFileSync(join(sini, 'publik.css'), 'utf8'));
 writeFileSync(join(hasil, '.nojekyll'), '');

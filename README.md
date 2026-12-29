@@ -26,14 +26,16 @@ Yang perlu diketahui:
 - Semuanya diproses di komputer ini. Halamannya tidak bisa dibuka dari perangkat lain, dan gambar yang tautannya ke internet tidak diambil (tersisa keterangannya).
 - Tiap format tujuan disimpan sebagai hasil terpisah. Mengubah file yang sama ke Word tidak menimpa Markdown-nya.
 - Gambar menjadi file terpisah hanya untuk Markdown. Di format lain gambar dimasukkan ke dalam dokumennya, dan teks polos tidak memuat gambar.
-- Yang dipertahankan adalah isi dan strukturnya: judul, daftar, tabel, gambar, tautan, rumus. Tata letak asli seperti jenis huruf, kolom, kop, dan nomor halaman tidak ikut.
+- Antara Word, PDF, HTML, ODT, EPUB, dan RTF, tampilannya ikut dibawa: jenis dan ukuran huruf, warna, sorotan, perataan, jarak, indentasi, warna dan garis tabel, lebar kolom, serta ukuran halaman. Markdown dan teks polos tidak bisa menyimpan tampilan, jadi hanya isi dan strukturnya yang ikut.
+- PDF ke Word menyalin tampilan per halaman, termasuk header, footer, dan nomor halaman. PDF hasil scan tidak punya teks untuk disalin, jadi hanya isinya yang dibaca.
+- Header dan footer dari Word ikut ke PDF, ODT, dan RTF. Kotak teks, bentuk gambar, dan naskah berkolom panjang belum ikut. Halaman yang isinya sangat penuh bisa bergeser sedikit, dan rumus di PDF buatan LaTeX terbaca sebagai teks yang susunannya belum rapi.
 - Dari PDF, baris yang terpotong disambung lagi menjadi paragraf berdasarkan perkiraan, jadi sesekali bisa keliru. Tabel PDF tanpa garis bisa terbaca sebagai teks biasa.
 - Hasil PDF dicetak lewat Microsoft Edge. Kalau Edge tidak ada, pilihan PDF tidak muncul.
 - Website memakai `Hasil` dan `index.json` yang sama dengan skrip terminal. Isi `Input Baru` masuk antrean saat server dibuka, dan dipindah ke `Arsip Input` setelah berhasil. File yang ditambahkan lewat halaman tidak diubah atau dipindah.
 - Antrean hilang kalau servernya ditutup. Hasil yang sudah selesai tetap ada.
 - Kalau ada yang gagal, rinciannya ada di `Web\catatan-masalah.log`.
 
-Kodenya ada di `Web`: `server.py` untuk server, `dokumen.py` untuk konversi antarformat (memakai [Pandoc](https://pandoc.org)), dan `ui\src` untuk tampilan. Setelah mengubah tampilan, jalankan `npm install` sekali lalu `npm run build` di `Web\ui` (perlu Node.js). Tampilan hasil HTML dan PDF diatur di `dokumen.css`, dan gaya hasil Word di `acuan.docx`. Tes: `.venv\Scripts\python -m pytest tests` dari folder `Web`.
+Kodenya ada di `Web`: `server.py` untuk server, `dokumen.py` untuk konversi antarformat (memakai [Pandoc](https://pandoc.org)), `gaya.py` untuk membawa tampilannya, `tata_pdf.py` untuk PDF ke Word (memakai [pdf2docx](https://github.com/ArtifexSoftware/pdf2docx)), dan `ui\src` untuk tampilan. Setelah mengubah tampilan, jalankan `npm install` sekali lalu `npm run build` di `Web\ui` (perlu Node.js). Tampilan hasil HTML dan PDF diatur di `dokumen.css`, dan gaya hasil Word di `acuan.docx`. Tes: `.venv\Scripts\python -m pytest tests` dari folder `Web`.
 
 ## Versi web (tanpa pemasangan)
 

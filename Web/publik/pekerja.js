@@ -6,10 +6,13 @@ const PYODIDE = 'https://cdn.jsdelivr.net/pyodide/v314.0.3/full/';
 const PANDOC = { url: 'https://unpkg.com/pandoc-wasm@1.2.0/src/pandoc.wasm', nama: 'Pandoc', besar: 62515002, sidik: 'ecd6fe2ec6a0f6a7ed6240f4df1d8aa4c6b42872cba0bf8d8b0c02f121dcd9ec' };
 const TYPST = 'https://cdn.jsdelivr.net/npm/@myriaddreamin/typst-ts-web-compiler@0.7.0/pkg/typst_ts_web_compiler';
 const TYPST_WASM = { url: `${TYPST}_bg.wasm`, nama: 'pembuat PDF', besar: 28325178, sidik: '1fc968438a672366dfec39c96c842c26ed29caff4eb1bcaab19a6c60867de5fd' };
+const HURUF_KANTOR = 'https://cdn.jsdelivr.net/npm/@expo-google-fonts/';     // seukuran Times New Roman, Arial, Courier New, Calibri, Cambria
 const HURUF = 'https://cdn.jsdelivr.net/gh/typst/typst-assets@v0.13.1/files/fonts/';
 const RODA = [
   'https://files.pythonhosted.org/packages/01/fc/a4977b84f9a7e70aac4c9beed55d4693b985cef89fab7d49c896335bf158/pymupdf4llm-1.27.2.2-py3-none-any.whl',
   'https://files.pythonhosted.org/packages/40/44/4a5f08c96eb108af5cb50b41f76142f0afa346dfa99d5296fe7202a11854/tabulate-0.9.0-py3-none-any.whl',
+  'https://files.pythonhosted.org/packages/71/4d/4041fddff079a2cd0c87612afe74a16d2cf032b2aa73ecddbc6bca2a04fe/pdf2docx-0.5.13-py3-none-any.whl',
+  'https://files.pythonhosted.org/packages/d0/00/1e03a4989fa5795da308cd774f05b704ace555a70f9bf9d3be057b680bcf/python_docx-1.2.0-py3-none-any.whl',
 ];
 
 const kabari = (teks) => postMessage({ jenis: 'siapkan', teks });
@@ -68,9 +71,12 @@ const pandoc = sekali(async () => {
 });
 
 const typst = sekali(async () => {
-  const huruf = ['DejaVuSansMono-Bold.ttf', 'DejaVuSansMono.ttf', 'LibertinusSerif-Bold.otf', 'LibertinusSerif-BoldItalic.otf', 'LibertinusSerif-Italic.otf', 'LibertinusSerif-Regular.otf', 'NewCMMath-Regular.otf'];
+  const huruf = ['DejaVuSansMono-Bold.ttf', 'DejaVuSansMono.ttf', 'LibertinusSerif-Bold.otf', 'LibertinusSerif-BoldItalic.otf', 'LibertinusSerif-Italic.otf', 'LibertinusSerif-Regular.otf', 'NewCMMath-Regular.otf'].map((h) => HURUF + h);
+  for (const [f, v] of [['tinos', '0.4.2'], ['arimo', '0.4.3'], ['cousine', '0.4.3'], ['carlito', '0.4.1'], ['caladea', '0.4.2']]) {
+    for (const g of ['400Regular', '400Regular_Italic', '700Bold', '700Bold_Italic']) huruf.push(`${HURUF_KANTOR}${f}@${v}/${g}/${f[0].toUpperCase()}${f.slice(1)}_${g}.ttf`);
+  }
   const [m, wasm, ...isi] = await Promise.all([import(`${TYPST}.mjs`), ambilBesar(TYPST_WASM), ...huruf.map(async (h) => {
-    const r = await fetch(HURUF + h);
+    const r = await fetch(h);
     if (!r.ok) throw new Error('gagal mengunduh huruf');
     return new Uint8Array(await r.arrayBuffer());
   })]);
@@ -97,7 +103,8 @@ const python = sekali(async () => {
   const py = await loadPyodide({ indexURL: PYODIDE });
   py.registerJsModule('jembatan', jembatan);
   py.FS.mkdirTree('/mesin');
-  await Promise.all(['pdf_ipynb_to_md.py', 'dokumen.py', 'dokumen.css', 'acuan.docx', 'mesin_publik.py'].map(async (n) => {
+  await py.loadPackage('lxml', { messageCallback: () => {} });
+  await Promise.all(['pdf_ipynb_to_md.py', 'dokumen.py', 'gaya.py', 'tata_pdf.py', 'dokumen.css', 'acuan.docx', 'mesin_publik.py'].map(async (n) => {
     const r = await fetch(`mesin/${n}`);
     if (!r.ok) throw new Error(`gagal mengunduh ${n}`);
     py.FS.writeFile(`/mesin/${n}`, new Uint8Array(await r.arrayBuffer()));
@@ -108,7 +115,7 @@ const python = sekali(async () => {
 const pymupdf = sekali(async () => {
   const py = await python();
   kabari('Menyiapkan pembaca PDF. Hanya sekali di browser ini.');
-  await py.loadPackage(['pymupdf', 'tqdm', ...RODA], { messageCallback: () => {} });
+  await py.loadPackage(['pymupdf', 'tqdm', 'numpy', 'opencv-python', 'fonttools', 'typing-extensions', ...RODA], { messageCallback: () => {} });
 });
 
 async function ubah({ id, nama, ke, gambar, data }) {

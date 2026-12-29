@@ -5,12 +5,15 @@ charset-normalizer==3.5.3
 colorama==0.4.6
 colorlog==6.12.0
 fastjsonschema==2.22.3
+fire==0.7.1
 flatbuffers==26.12.11
+fonttools==4.69.1
 idna==3.22
 iniconfig==2.3.1
 jsonschema-specifications==2025.9.1
 jsonschema==4.26.0
 jupyter_core==5.9.1
+lxml==6.2.1
 nbformat==5.11.1
 networkx==3.7
 numpy==2.6.0
@@ -18,6 +21,7 @@ omegaconf==2.4.0
 onnxruntime==1.31.0
 opencv-python-headless==5.1.0.95
 packaging==26.4
+pdf2docx==0.5.13
 pillow==13.0.0
 platformdirs==4.16.0
 pluggy==1.7.0
@@ -31,6 +35,7 @@ pymupdf==2.0
 pymupdf_layout==2.0
 pypandoc_binary==1.17
 pytest==9.2.0
+python-docx==1.2.0
 PyYAML==6.0.5
 rapidocr==3.10.0
 referencing==0.37.0
@@ -40,6 +45,7 @@ setuptools==84.2.1
 shapely==2.2.0
 six==1.17.0
 tabulate==0.10.0
+termcolor==3.4.0
 tqdm==4.70.2
 traitlets==5.16.1
 typing_extensions==4.16.0
