@@ -1,0 +1,15 @@
+# Dokumen dan hasil milik pengguna
+/Input Baru/
+/Hasil/
+/Arsip Input/
+/index*.json
+*.zip
+
+# Dibuat saat dipakai
+/Web/.venv/
+/Web/unggahan/
+/Web/pratinjau/
+/Web/catatan-masalah.log
+node_modules/
+__pycache__/
+.pytest_cache/

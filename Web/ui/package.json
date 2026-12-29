@@ -1,0 +1,12 @@
+{
+  "name": "pdf-ipynb-to-md-ui",
+  "private": true,
+  "scripts": {
+    "build": "node bangun.mjs"
+  },
+  "devDependencies": {
+    "@fontsource-variable/public-sans": "^6.0.1",
+    "dompurify": "^3.5.2",
+    "marked": "^18.4.5"
+  }
+}
